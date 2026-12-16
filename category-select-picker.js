@@ -161,6 +161,7 @@
                 padding: 24px 16px; text-align: center;
                 color: #94a3b8; font-size: 12px !important;
             }
+            .regio-sp-legend [hidden] { display: none !important; }
         `;
         document.head.appendChild(style);
     }
@@ -188,11 +189,11 @@
                     <p class="regio-sp-title">활동 종목 선택</p>
                     <button type="button" class="regio-sp-close" data-sp-close>닫기</button>
                 </div>
-                <div style="display:flex; flex-wrap:wrap; gap:8px; padding:6px 12px 4px; font-size:11px; font-weight:600; border-bottom:1px solid #eef2f7;">
-                    <span style="color:#111;">흑색 = 서울</span>
-                    <span style="color:#15803d;">녹색 = 대구</span>
-                    <span style="color:#1d4ed8;">파란색 = 광주</span>
-                    <span style="color:#78350f;">밤색 = 소년Pr</span>
+                <div class="regio-sp-legend" style="display:flex; flex-wrap:wrap; gap:8px; padding:6px 12px 4px; font-size:11px; font-weight:600; border-bottom:1px solid #eef2f7;">
+                    <span data-legend="black" style="color:#111;">흑색 = 서울</span>
+                    <span data-legend="green" style="color:#15803d;">녹색 = 대구</span>
+                    <span data-legend="blue" style="color:#1d4ed8;">파란색 = 광주</span>
+                    <span data-legend="brown" style="color:#78350f;">밤색 = 소년Pr</span>
                 </div>
                 <div class="regio-sp-search-wrap">
                     <input type="search" class="regio-sp-search" placeholder="종목 검색" autocomplete="off" enterkeyhint="search">
@@ -216,6 +217,45 @@
         return Array.from(select.options).filter((opt) => !opt.hidden && !opt.disabled);
     }
 
+    function optionAccent(opt) {
+        const accentGreen = opt.dataset.accent === 'green'
+            || opt.classList.contains('is-new-category-green')
+            || (typeof global.isDaeguSenatusCategory === 'function'
+                && global.isDaeguSenatusCategory(opt.value));
+        const accentBlue = !accentGreen && (
+            opt.dataset.accent === 'blue'
+            || opt.classList.contains('is-new-category-blue')
+            || (typeof global.isGwangjuSenatusCategory === 'function'
+                && global.isGwangjuSenatusCategory(opt.value))
+        );
+        const accentBrown = !accentGreen && !accentBlue && (
+            opt.dataset.accent === 'brown'
+            || opt.classList.contains('is-new-category-brown')
+            || (typeof global.isJuniorCategory === 'function'
+                && global.isJuniorCategory(opt.value))
+            || (typeof global.isNewBrownCategory === 'function'
+                && global.isNewBrownCategory(opt.value))
+        );
+        if (accentGreen) return 'green';
+        if (accentBlue) return 'blue';
+        if (accentBrown) return 'brown';
+        return 'black';
+    }
+
+    function syncPickerLegend(select) {
+        const bar = overlay && overlay.querySelector('.regio-sp-legend');
+        if (!bar || !select) return;
+        const present = new Set();
+        getVisibleOptions(select).forEach((opt) => {
+            if (!opt.value) return;
+            present.add(optionAccent(opt));
+        });
+        bar.querySelectorAll('[data-legend]').forEach((el) => {
+            const key = el.getAttribute('data-legend');
+            el.hidden = present.size > 0 && !present.has(key);
+        });
+    }
+
     function escapeHtml(value) {
         return String(value ?? '')
             .replace(/&/g, '&amp;')
@@ -232,6 +272,7 @@
             return String(opt.textContent || '').toLowerCase().includes(q);
         });
 
+        syncPickerLegend(select);
         list.innerHTML = '';
         if (!options.length) {
             list.innerHTML = '<div class="regio-sp-empty">검색 결과가 없습니다.</div>';
@@ -240,24 +281,10 @@
 
         options.forEach((opt) => {
             const selected = opt.value === select.value;
-            const accentGreen = opt.dataset.accent === 'green'
-                || opt.classList.contains('is-new-category-green')
-                || (typeof global.isDaeguSenatusCategory === 'function'
-                    && global.isDaeguSenatusCategory(opt.value));
-            const accentBlue = !accentGreen && (
-                opt.dataset.accent === 'blue'
-                || opt.classList.contains('is-new-category-blue')
-                || (typeof global.isGwangjuSenatusCategory === 'function'
-                    && global.isGwangjuSenatusCategory(opt.value))
-            );
-            const accentBrown = !accentGreen && !accentBlue && (
-                opt.dataset.accent === 'brown'
-                || opt.classList.contains('is-new-category-brown')
-                || (typeof global.isJuniorCategory === 'function'
-                    && global.isJuniorCategory(opt.value))
-                || (typeof global.isNewBrownCategory === 'function'
-                    && global.isNewBrownCategory(opt.value))
-            );
+            const accent = optionAccent(opt);
+            const accentGreen = accent === 'green';
+            const accentBlue = accent === 'blue';
+            const accentBrown = accent === 'brown';
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = `regio-sp-item${selected ? ' is-selected' : ''}${accentGreen ? ' is-accent-green' : ''}${accentBlue ? ' is-accent-blue' : ''}${accentBrown ? ' is-accent-brown' : ''}`;

@@ -538,6 +538,9 @@
             align-items: center;
             white-space: nowrap;
         }
+        .activity-legend-row .legend-item[hidden] {
+            display: none !important;
+        }
         .activity-legend-row .legend-item span {
             display: inline-block;
             width: 0.7em;
@@ -1030,10 +1033,10 @@
                 </select>
             </div>
             <div class="activity-legend-row">
-                <span class="legend-item legend-black"><span></span>흑색 종목 = 서울 세나뚜스</span>
-                <span class="legend-item legend-green"><span></span>녹색 종목 = 대구 세나뚜스</span>
-                <span class="legend-item legend-blue"><span></span>파란색 종목 = 광주 세나뚜스</span>
-                <span class="legend-item legend-brown"><span></span>밤색 종목 = 소년Pr</span>
+                <span class="legend-item legend-black" data-legend="black"><span></span>흑색 종목 = 서울 세나뚜스</span>
+                <span class="legend-item legend-green" data-legend="green"><span></span>녹색 종목 = 대구 세나뚜스</span>
+                <span class="legend-item legend-blue" data-legend="blue"><span></span>파란색 종목 = 광주 세나뚜스</span>
+                <span class="legend-item legend-brown" data-legend="brown"><span></span>밤색 종목 = 소년Pr</span>
             </div>
         </div>
 
@@ -1160,7 +1163,7 @@
     <script src="daegu-senatus-categories.js?v=20260820a"></script>
     <script src="gwangju-senatus-categories.js?v=20260827v"></script>
     <script src="junior-categories.js?v=20260828c"></script>
-    <script src="category-select-picker.js?v=20260910b"></script>
+    <script src="category-select-picker.js?v=20261217a"></script>
     <script src="auth-ui.js?v=20260910d"></script>
     <script src="app-mode.js"></script>
     <script src="app-nav.js?v=20260919a"></script>
@@ -1527,7 +1530,7 @@
             return groups.some((g) => g !== '기타' && (name === g || name.startsWith(`${g}-`)));
         }
 
-        /** 로그인 회원 세나뚜스 / Pr종류 → 우선 색 (blue|green|brown|'') — 보이는 순서만 변경 */
+        /** 로그인 회원 소속. 소년이면 밤색, 광주·대구는 각 색, 그 외 세나뚜스는 흑색. */
         function getMemberSenatusColorPreference() {
             const user = getLoggedInUserSafe();
             const prType = String(user?.pr_type || user?.affiliation || '').trim();
@@ -1535,26 +1538,38 @@
             const s = String(user?.senatus_name == null ? '' : user.senatus_name).trim();
             if (/광주/.test(s)) return 'blue';
             if (/대구/.test(s)) return 'green';
-            return '';
+            return 'black';
         }
 
         function categoryAccentColor(categoryName) {
             if (isNewBrownCategory(categoryName)) return 'brown';
             if (isNewGreenCategory(categoryName)) return 'green';
             if (isNewBlueCategory(categoryName)) return 'blue';
-            return '';
+            return 'black';
+        }
+
+        /** 회원 소속 색과 같은 종목만 선택 목록에 둔다. */
+        function categoryVisibleForMember(categoryName) {
+            return categoryAccentColor(categoryName) === getMemberSenatusColorPreference();
+        }
+
+        function syncActivityLegend() {
+            const preferred = getMemberSenatusColorPreference();
+            document.querySelectorAll('.activity-legend-row .legend-item').forEach((el) => {
+                el.hidden = el.getAttribute('data-legend') !== preferred;
+            });
         }
 
         function categorySenatusSortPriority(categoryName, preferred) {
-            if (!preferred) return 0;
+            if (!preferred || preferred === 'black') return 0;
             return categoryAccentColor(categoryName) === preferred ? 2 : 0;
         }
 
-        /** 소속 세나뚜스 색 종목을 앞에, 그 외는 기존 상대 순서 유지 */
+        /** 소속 색 종목만 남긴 뒤, 그 안의 기존 상대 순서를 유지 */
         function sortCategoryNamesByMemberSenatus(names) {
             if (!Array.isArray(names) || names.length < 2) return names || [];
             const preferred = getMemberSenatusColorPreference();
-            if (!preferred) return names.slice();
+            if (!preferred || preferred === 'black') return names.slice();
             return names
                 .map((name, index) => ({
                     name,
@@ -1618,6 +1633,7 @@
 
         function appendCategoryOption(select, categoryName) {
             if (!select || !categoryName || isMemoEventCategoryName(categoryName)) return;
+            if (!categoryVisibleForMember(categoryName)) return;
             const option = document.createElement('option');
             option.value = categoryName;
             option.textContent = formatCategoryOptionLabel(categoryName);
@@ -2630,6 +2646,7 @@
                 console.log('활동 종목 로드 완료. 총 옵션 수:', select.options.length);
                 if (window.RegioSelectPicker) RegioSelectPicker.enhance(select);
                 syncCategorySelectGreenStyle();
+                syncActivityLegend();
                 
             } catch (error) {
                 console.error('활동 종목 로드 실패:', error);
@@ -2820,6 +2837,7 @@
                 sortCategoryNamesByMemberSenatus(defaultCategories)
                     .forEach(category => appendCategoryOption(select, category));
                 if (window.RegioSelectPicker) RegioSelectPicker.enhance(select);
+                syncActivityLegend();
                 
                 showResult('활동 종목을 불러오는데 실패했지만, 기본 종목을 표시합니다.', 'error');
             }
