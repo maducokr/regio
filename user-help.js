@@ -86,7 +86,7 @@
                     <section class="regio-help-section" id="help-login">
                         <h3>로그인 방법</h3>
                         <h4>① 개인정보 동의</h4>
-                        <p>로그인·비밀번호 찾기·회원가입 전에 하단 <strong>동의함</strong>을 선택해야 합니다. 동의하지 않으면 입력란이 잠깁니다.</p>
+                        <p>하단 <strong>동의함</strong>은 처음부터 선택되어 있습니다. <strong>동의 안함</strong>을 선택하면 로그인·비밀번호 찾기·회원가입이 잠깁니다.</p>
                         <h4>② ID 입력</h4>
                         <p><strong>신규 회원 (G 접두사)</strong></p>
                         <ol class="regio-help-steps">

@@ -60,15 +60,22 @@
         setLocked(!granted);
     }
 
+    function setBoxChecked(box, checked) {
+        if (!box) return;
+        box.classList.toggle('checked', checked);
+        box.setAttribute('aria-checked', checked ? 'true' : 'false');
+    }
+
     function bindMutuallyExclusiveCheckboxes(agreeBox, disagreeBox) {
         agreeBox.addEventListener('click', function (e) {
             e.stopPropagation();
             const willCheck = !agreeBox.classList.contains('checked');
-            agreeBox.classList.toggle('checked', willCheck);
+            setBoxChecked(agreeBox, willCheck);
             if (willCheck) {
-                disagreeBox.classList.remove('checked');
+                setBoxChecked(disagreeBox, false);
                 applyConsent(true);
             } else {
+                setBoxChecked(disagreeBox, true);
                 applyConsent(false);
             }
         });
@@ -76,12 +83,13 @@
         disagreeBox.addEventListener('click', function (e) {
             e.stopPropagation();
             const willCheck = !disagreeBox.classList.contains('checked');
-            disagreeBox.classList.toggle('checked', willCheck);
+            setBoxChecked(disagreeBox, willCheck);
             if (willCheck) {
-                agreeBox.classList.remove('checked');
+                setBoxChecked(agreeBox, false);
                 applyConsent(false);
             } else {
-                applyConsent(false);
+                setBoxChecked(agreeBox, true);
+                applyConsent(true);
             }
         });
     }
@@ -93,15 +101,11 @@
 
         bindMutuallyExclusiveCheckboxes(agreeBox, disagreeBox);
 
-        if (isGranted()) {
-            agreeBox.classList.add('checked');
-            disagreeBox.classList.remove('checked');
-            applyConsent(true);
-        } else {
-            agreeBox.classList.remove('checked');
-            disagreeBox.classList.remove('checked');
-            applyConsent(false);
-        }
+        // 저장값이 「동의 안함」일 때만 잠근다. 처음 열면 동의함이 선택된 상태다.
+        const refused = sessionStorage.getItem(STORAGE_KEY) === 'false';
+        setBoxChecked(agreeBox, !refused);
+        setBoxChecked(disagreeBox, refused);
+        applyConsent(!refused);
     }
 
     function requireConsent(message) {
